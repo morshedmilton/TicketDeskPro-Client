@@ -6,11 +6,13 @@ import { useRouter } from "next/navigation";
 import { Loader2 } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { toApiError } from "@/lib/api";
+import { registerAccount, resendOtp, verifyOtp } from "@/lib/otp";
+import { OtpInput } from "@/components/auth/OtpInput";
 import { Button, Card, CardDescription, CardTitle, Input, Label } from "@/lib/ui-helpers";
 
 export default function RegisterPage() {
   const router = useRouter();
-  const { register, login } = useAuth();
+  const { login } = useAuth();
 
   const [form, setForm] = useState({
     firstName: "",
@@ -19,6 +21,9 @@ export default function RegisterPage() {
     password: "",
     phone: "",
   });
+  const [phase, setPhase] = useState<"form" | "otp">("form");
+  const [userId, setUserId] = useState<string | null>(null);
+  const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
 
@@ -31,13 +36,17 @@ export default function RegisterPage() {
     setIsSubmitting(true);
     setError(null);
     try {
-      await register({
+      // Registration no longer signs in immediately; it emails a 6-digit code.
+      const result = await registerAccount({
         email: form.email,
         password: form.password,
         firstName: form.firstName,
         lastName: form.lastName,
         phone: form.phone || null,
       });
+      setUserId(result.userId);
+      setCode("");
+      setPhase("otp");
     } catch (err) {
       const apiError = toApiError(err);
       setError(
@@ -45,18 +54,69 @@ export default function RegisterPage() {
           ? "An account with this email already exists."
           : apiError.message,
       );
+    } finally {
       setIsSubmitting(false);
-      return;
     }
+  }
 
+  async function onVerify() {
+    if (!userId) return;
+    setIsSubmitting(true);
+    setError(null);
     try {
-      // Registration succeeded — log the new customer straight in.
+      await verifyOtp(userId, code);
+      // Account is now verified → sign in and go to the dashboard.
       await login(form.email, form.password);
       router.replace("/dashboard");
-    } catch {
-      setError("Account created, but automatic sign-in failed — please sign in manually.");
+    } catch (err) {
+      setError(toApiError(err).message);
       setIsSubmitting(false);
     }
+  }
+
+  async function onResend() {
+    if (!userId) return;
+    try {
+      await resendOtp(userId);
+    } catch (err) {
+      setError(toApiError(err).message);
+    }
+  }
+
+  if (phase === "otp") {
+    return (
+      <Card className="shadow-lg">
+        <CardTitle>Verify your email</CardTitle>
+        <CardDescription>
+          Enter the 6-digit code we sent to <span className="font-medium">{form.email}</span>.
+        </CardDescription>
+
+        <div className="mt-6 space-y-4">
+          <OtpInput onComplete={setCode} onResend={onResend} error={error} disabled={isSubmitting} />
+
+          <Button
+            type="button"
+            className="w-full"
+            disabled={isSubmitting || code.length !== 6}
+            onClick={onVerify}
+          >
+            {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
+            Verify &amp; continue
+          </Button>
+
+          <button
+            type="button"
+            className="w-full text-sm text-muted-foreground hover:text-foreground"
+            onClick={() => {
+              setPhase("form");
+              setError(null);
+            }}
+          >
+            Use a different email
+          </button>
+        </div>
+      </Card>
+    );
   }
 
   return (

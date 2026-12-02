@@ -109,7 +109,7 @@ api.interceptors.response.use(
     // Credential endpoints never carry a usable token; only refresh is loop-sensitive.
     // /auth/me etc. MUST be allowed to refresh — blanket "/auth/" blocking would
     // kill valid sessions on an expired access token.
-    const NO_REFRESH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/reset-password", "/auth/revoke", "/auth/refresh"];
+    const NO_REFRESH_ENDPOINTS = ["/auth/login", "/auth/register", "/auth/forgot-password", "/auth/verify-otp", "/auth/resend-otp", "/auth/reset-password-otp", "/auth/revoke", "/auth/refresh"];
     const skipsRefresh = NO_REFRESH_ENDPOINTS.some((u) => original?.url?.includes(u) ?? false);
 
     if (!is401 || !original || skipsRefresh) {

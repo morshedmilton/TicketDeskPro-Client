@@ -44,7 +44,13 @@ function LoginPage() {
       router.replace(nextPath);
     } catch (err) {
       const apiError = toApiError(err);
-      setError(apiError.code === "AUTH_001" ? "Invalid email or password." : apiError.message);
+      setError(
+        apiError.code === "AUTH_001"
+          ? "Invalid email or password."
+          : apiError.code === "AUTH_006"
+            ? "Please verify your email address."
+            : apiError.message,
+      );
       setIsSubmitting(false);
     }
   }
