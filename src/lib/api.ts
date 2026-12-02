@@ -11,7 +11,7 @@ export const API_BASE_URL =
 
 export const api: AxiosInstance = axios.create({
   baseURL: API_BASE_URL,
-  timeout: 15_000,
+  timeout: 30_000,
   // Send/accept the HttpOnly refresh cookie (cross-site: Vercel → Render).
   withCredentials: true,
 });
@@ -21,7 +21,7 @@ export const api: AxiosInstance = axios.create({
 // cookies entirely. Relative base = same origin = the proxy.
 const authApi: AxiosInstance = axios.create({
   baseURL: "/api/v1",
-  timeout: 15_000,
+  timeout: 60_000,
   withCredentials: true,
 });
 
@@ -85,7 +85,7 @@ async function refreshAccessToken(): Promise<string | null> {
     const response = await axios.post<ApiResponse<AuthResponse>>(
       "/api/v1/auth/refresh",
       undefined,
-      { timeout: 15_000, withCredentials: true },
+      { timeout: 60_000, withCredentials: true },
     );
     const body = response.data;
     if (!body.success) return null;
@@ -149,6 +149,9 @@ export function toApiError(error: unknown): ApiRequestError {
     const body = error.response?.data as ApiResponse<unknown> | undefined;
     const first = body?.errors?.[0];
     if (first) return new ApiRequestError(first.message, first.code, first.field);
+    if (error.code === "ECONNABORTED") {
+      return new ApiRequestError("Server is waking up — please try again in a moment.", "TIMEOUT");
+    }
     if (error.code === "ERR_NETWORK") {
       return new ApiRequestError("Cannot reach the API server. Is the backend running?", "NETWORK");
     }
