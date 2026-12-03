@@ -1,32 +1,144 @@
-@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap");
 @import "tailwindcss";
 
 /*
- * TicketDesk Pro design tokens (design-system/ticketdesk-pro/MASTER.md):
- * trust-blue primary, orange CTA accent, Plus Jakarta Sans, light-first.
+ * TicketDesk Pro design tokens — DESIGN-CONTRACT.md §1-§4.
+ * @theme is the only place tokens are declared. Components/pages must reference
+ * these (bg-surface, text-text-muted, …), never a raw Tailwind palette utility.
  */
 @theme {
   --font-sans: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, "Cascadia Mono", monospace;
 
+  /* §2 typography: 12/16, 13/18, 14/20, 16/24, 20/28, 24/32, 30/36 */
+  --text-2xs: 12px;
+  --text-2xs--line-height: 16px;
+  --text-2xs--letter-spacing: 0.01em;
+  --text-xs: 13px;
+  --text-xs--line-height: 18px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-md: 16px;
+  --text-md--line-height: 24px;
+  --text-lg: 20px;
+  --text-lg--line-height: 28px;
+  --text-lg--letter-spacing: -0.01em;
+  --text-xl: 24px;
+  --text-xl--line-height: 32px;
+  --text-xl--letter-spacing: -0.01em;
+  --text-2xl: 30px;
+  --text-2xl--line-height: 36px;
+  --text-2xl--letter-spacing: -0.02em;
+
+  /* §1.1 semantic colors — every value is contrast-checked by design-contract.check.mjs */
+  --color-bg: #f8fafc;
+  --color-surface: #ffffff;
+  --color-surface-raised: #f1f5f9;
+  --color-border: #7c8ba1;
+  --color-divider: #e2e8f0;
+  --color-text: #1e293b;
+  --color-text-secondary: #475569;
+  --color-text-muted: #5b6b80;
   --color-primary: #2563eb;
   --color-primary-foreground: #ffffff;
-  --color-secondary: #3b82f6;
-  --color-accent: #ea580c;
-  --color-accent-foreground: #ffffff;
-  --color-background: #f8fafc;
-  --color-foreground: #1e293b;
-  --color-card: #ffffff;
-  --color-muted: #e9eff8;
-  --color-muted-foreground: #475569;
-  --color-border: #e2e8f0;
-  --color-destructive: #dc2626;
-  --color-ring: #2563eb;
+  --color-primary-strong: #1d4ed8;
+  --color-primary-soft: #eff6ff;
+  --color-focus: #2563eb;
+  --color-action: #c2410c;
+  --color-action-hover: #9a3412;
+  --color-action-active: #7c2d12;
+  --color-action-soft: #fff7ed;
+  --color-destructive: #b91c1c;
+  --color-destructive-hover: #991b1b;
+  --color-destructive-soft: #fef2f2;
+  --color-warning-fg: #92400e;
+  --color-warning-fill: #b45309;
+  --color-warning-soft: #fffbeb;
+  --color-success-fg: #047857;
+  --color-success-soft: #ecfdf5;
+  --color-info-fg: #1e40af;
+  --color-info-soft: #eff6ff;
+  --color-neutral-fg: #334155;
+  --color-neutral-soft: #f1f5f9;
+  --color-scrim: rgba(15, 23, 42, 0.48);
+  /* §1.5 SLA ramp: ok · warning · breached · paused */
+  --color-sla-low: #047857;
+  --color-sla-medium: #b45309;
+  --color-sla-high: #b91c1c;
+  --color-sla-urgent: #64748b;
 
-  /* SLA / status semantics (matches backend README palette) */
-  --color-sla-low: #10b981;
-  --color-sla-medium: #f59e0b;
-  --color-sla-high: #f97316;
-  --color-sla-urgent: #dc2626;
+  /* §3.2 radius — 6 / 8 / 12 only */
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 12px;
+
+  /* §3.3 elevation: e0 = border only; e1/e2 for floating surfaces */
+  --shadow-e1: 0 1px 2px rgba(15, 23, 42, 0.06), 0 8px 24px -8px rgba(15, 23, 42, 0.16);
+  --shadow-e2: 0 24px 64px -16px rgba(15, 23, 42, 0.28);
+
+  /* §3.1 4px grid */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+  --space-16: 64px;
+
+  /* §3.4 z-index scale — no other values. The --z-* names are the contract's;
+     Tailwind v4 only emits z-* utilities from the --z-index-* namespace, so the
+     aliases below make `z-sticky`, `z-modal`, … actually produce CSS. */
+  --z-base: 0;
+  --z-sticky: 10;
+  --z-sidebar: 20;
+  --z-navbar: 30;
+  --z-drawer-scrim: 39;
+  --z-drawer: 40;
+  --z-popover: 50;
+  --z-modal-scrim: 60;
+  --z-modal: 61;
+  --z-toast: 70;
+  --z-tooltip: 80;
+  --z-index-base: var(--z-base);
+  --z-index-sticky: var(--z-sticky);
+  --z-index-sidebar: var(--z-sidebar);
+  --z-index-navbar: var(--z-navbar);
+  --z-index-drawer-scrim: var(--z-drawer-scrim);
+  --z-index-drawer: var(--z-drawer);
+  --z-index-popover: var(--z-popover);
+  --z-index-modal-scrim: var(--z-modal-scrim);
+  --z-index-modal: var(--z-modal);
+  --z-index-toast: var(--z-toast);
+  --z-index-tooltip: var(--z-tooltip);
+
+  /* §4 motion */
+  --motion-hover: 120ms;
+  --motion-state: 160ms;
+  --motion-control: 200ms;
+  --motion-overlay-in: 240ms;
+  --motion-overlay-out: 200ms;
+  --motion-dialog-in: 280ms;
+  --motion-dialog-out: 200ms;
+  --motion-settle: 180ms;
+  --ease-enter: cubic-bezier(0.2, 0, 0, 1);
+  --ease-exit: cubic-bezier(0.4, 0, 1, 1);
+
+  /* §1.7(a) migration aliases: keep untouched pages rendering until their batch
+     lands. Delete once every view uses the canonical name above. */
+  --color-background: var(--color-bg);
+  --color-foreground: var(--color-text);
+  --color-card: var(--color-surface);
+  --color-muted: var(--color-surface-raised);
+  --color-muted-foreground: var(--color-text-secondary);
+  --color-ring: var(--color-focus);
+  /* Bridge, delete after the 2026-12-18 release: its only consumer is the
+     notification count badge (NotificationBell.tsx:32), which §5.3 makes blue.
+     Migration: NotificationBell → bg-primary-strong text-white, then remove. */
+  --color-accent: var(--color-primary-strong);
+  --color-accent-foreground: #ffffff;
 }
 
 :root {
@@ -34,10 +146,17 @@
 }
 
 body {
-  background: var(--color-background);
-  color: var(--color-foreground);
+  background: var(--color-bg);
+  color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* §2 tabular figures: numbers must align in columns, timers and IDs. */
+table,
+.tabular,
+[data-numeric] {
+  font-feature-settings: "tnum" 1, "lnum" 1;
 }
 
 /* Accessibility: respect reduced-motion everywhere (skill checklist). */
@@ -47,5 +166,8 @@ body {
   *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
+    /* §4.2: no movement, paint-only transitions — nothing depends on a transform to appear. */
+    transition-property: color, background-color, border-color, outline-color !important;
+    transform: none !important;
   }
 }
