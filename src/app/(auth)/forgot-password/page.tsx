@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import Link from "next/link";
 import { CheckCircle2, Loader2 } from "lucide-react";
 import { toApiError } from "@/lib/api";
-import { forgotPassword, resetPasswordOtp } from "@/lib/otp";
+import { forgotPassword, resetPasswordOtp, verifyResetOtp } from "@/lib/otp";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { Button, Card, CardDescription, CardTitle, Input, Label } from "@/lib/ui-helpers";
 
@@ -17,6 +17,7 @@ export default function ForgotPasswordPage() {
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function onEmailSubmit(event: FormEvent<HTMLFormElement>) {
@@ -73,12 +74,22 @@ export default function ForgotPasswordPage() {
           <Button
             type="button"
             className="w-full"
-            disabled={code.length !== 6}
-            onClick={() => {
+            disabled={code.length !== 6 || checking}
+            onClick={async () => {
+              // Validate the code BEFORE advancing — wrong code shows the error right here.
               setError(null);
-              setPhase("reset");
+              setChecking(true);
+              try {
+                await verifyResetOtp(email, code);
+                setPhase("reset");
+              } catch (err) {
+                setError(toApiError(err).message);
+              } finally {
+                setChecking(false);
+              }
             }}
           >
+            {checking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Continue
           </Button>
           <button

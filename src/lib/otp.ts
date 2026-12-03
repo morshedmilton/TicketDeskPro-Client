@@ -35,3 +35,12 @@ export async function forgotPassword(email: string): Promise<void> {
 export async function resetPasswordOtp(email: string, code: string, newPassword: string): Promise<void> {
   await request({ method: "POST", url: "/auth/reset-password-otp", data: { email, code, newPassword } });
 }
+
+/** Pre-check a reset code at the "Continue" step — 200 only when correct (does not consume it). */
+export function verifyResetOtp(email: string, code: string): Promise<{ verified: boolean }> {
+  return request<{ verified: boolean }>({
+    method: "POST",
+    url: "/auth/verify-reset-otp",
+    data: { email, code },
+  });
+}
