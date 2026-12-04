@@ -1,43 +1,44 @@
 import { cn } from "@/lib/utils";
 import type { SlaSummary, TicketPriority, TicketStatus } from "@/types";
 
+/** §1.5 single source of truth — text + tint, never color-only. */
 const STATUS_STYLES: Record<TicketStatus, string> = {
-  Open: "bg-blue-100 text-blue-800",
-  InProgress: "bg-violet-100 text-violet-800",
-  AwaitingCustomer: "bg-amber-100 text-amber-800",
-  CustomerReplied: "bg-cyan-100 text-cyan-800",
-  Resolved: "bg-emerald-100 text-emerald-800",
-  Closed: "bg-slate-200 text-slate-600",
-  Reopened: "bg-orange-100 text-orange-800",
+  Open: "bg-info-soft text-info-fg",
+  InProgress: "bg-neutral-soft text-neutral-fg",
+  AwaitingCustomer: "bg-warning-soft text-warning-fg",
+  CustomerReplied: "bg-primary-strong text-white",
+  Resolved: "bg-success-soft text-success-fg",
+  Closed: "border border-border text-text-secondary",
+  Reopened: "bg-destructive-soft text-destructive",
 };
 
 const PRIORITY_STYLES: Record<TicketPriority, string> = {
-  Low: "bg-emerald-100 text-emerald-800",
-  Medium: "bg-amber-100 text-amber-800",
-  High: "bg-orange-100 text-orange-800",
-  Urgent: "bg-red-100 text-red-800",
+  Low: "bg-neutral-soft text-text-secondary",
+  Medium: "bg-info-soft text-info-fg",
+  High: "bg-warning-soft text-warning-fg",
+  Urgent: "bg-destructive-soft text-destructive",
 };
 
+/** One display label for badges, filters and transition buttons. */
+export function statusLabel(status: TicketStatus) {
+  return status.replace(/([A-Z])/g, " $1").trim();
+}
+
+function badgeClass(style: string) {
+  return cn("inline-flex h-5 items-center rounded-sm px-2 text-2xs font-semibold", style);
+}
+
 export function StatusBadge({ status }: { status: TicketStatus }) {
-  return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", STATUS_STYLES[status])}>
-      {status.replace(/([A-Z])/g, " $1").trim()}
-    </span>
-  );
+  return <span className={badgeClass(STATUS_STYLES[status])}>{statusLabel(status)}</span>;
 }
 
 export function PriorityBadge({ priority }: { priority: TicketPriority }) {
-  return (
-    <span className={cn("inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-semibold", PRIORITY_STYLES[priority])}>
-      {priority}
-    </span>
-  );
+  return <span className={badgeClass(PRIORITY_STYLES[priority])}>{priority}</span>;
 }
 
 /**
- * The one bold element of the design system: the SLA urgency bar.
- * Grey before the window, amber at 75% warning, red once breached —
- * the stopwatch metaphor rendered as a single graded strip.
+ * SLA bar — §1.5 ramp: ok, warning (≤1h), breached, paused. No width animation.
+ * The state is always in the text too, so fill colour is never the only cue.
  */
 export function SlaBar({ sla, createdAt }: { sla?: SlaSummary | null; createdAt?: string }) {
   if (!sla) return null;
@@ -62,36 +63,32 @@ export function SlaBar({ sla, createdAt }: { sla?: SlaSummary | null; createdAt?
           ? "SLA due within 1h"
           : "Within SLA";
 
+  const fill =
+    state === "breached"
+      ? "bg-sla-high"
+      : state === "warning"
+        ? "bg-sla-medium"
+        : state === "paused"
+          ? "bg-sla-urgent"
+          : "bg-sla-low";
+
   const elapsed = Math.min(100, Math.max(0, ((now - start) / (new Date(sla.resolutionDeadline).getTime() - start)) * 100));
 
   return (
     <div className="space-y-1" aria-label={label}>
-      <div className="flex items-center justify-between text-xs">
-        <span
-          className={cn(
-            "font-semibold",
-            state === "breached" ? "text-red-600" : state === "warning" ? "text-amber-600" : state === "paused" ? "text-slate-500" : "text-emerald-600",
-          )}
-        >
-          {label}
-        </span>
-        <span className="text-muted-foreground">
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-2xs font-semibold tabular-nums text-text-muted">{label}</span>
+        <span className="text-2xs font-semibold tabular-nums text-text-muted">
           first response by{" "}
           {new Date(sla.firstResponseDeadline).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
         </span>
       </div>
-      <div className="h-2 overflow-hidden rounded-full bg-muted" aria-hidden="true">
-        <div
-          className={cn(
-            "h-full rounded-full transition-all",
-            state === "breached" ? "bg-red-500" : state === "warning" ? "bg-amber-500" : state === "paused" ? "bg-slate-400" : "bg-emerald-500",
-          )}
-          style={{ width: `${elapsed}%` }}
-        />
+      <div className="h-1.5 overflow-hidden rounded-full bg-divider" aria-hidden="true">
+        <div className={cn("h-full rounded-full", fill)} style={{ width: `${elapsed}%` }} />
       </div>
-      <div className="flex justify-between text-[11px] text-muted-foreground">
+      <div className="flex justify-between gap-2 text-2xs font-semibold tabular-nums text-text-muted">
         <span>Resolution by {new Date(sla.resolutionDeadline).toLocaleString([], { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}</span>
-        {sla.firstResponseAt && <span className="text-emerald-600">First response sent</span>}
+        {sla.firstResponseAt && <span className="text-success-fg">First response sent</span>}
       </div>
     </div>
   );

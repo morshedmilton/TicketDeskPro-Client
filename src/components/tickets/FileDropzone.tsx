@@ -56,8 +56,8 @@ export function FileDropzone({ files, onChange, maxFiles = 5 }: FileDropzoneProp
           accept(Array.from(e.dataTransfer.files));
         }}
         className={cn(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors",
-          dragging ? "border-primary bg-primary/5" : "border-border hover:bg-muted/50",
+          "flex min-h-30 cursor-pointer flex-col items-center justify-center gap-2 rounded-lg border border-dashed px-4 py-8 text-center transition-colors duration-(--motion-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+          dragging ? "border-primary-strong bg-primary-soft" : "border-border hover:bg-surface-raised",
         )}
         onClick={() => inputRef.current?.click()}
         onKeyDown={(e) => {
@@ -68,17 +68,18 @@ export function FileDropzone({ files, onChange, maxFiles = 5 }: FileDropzoneProp
         }}
         role="button"
         tabIndex={0}
-        aria-label={`Upload files: drag here or press Enter to browse. Max ${maxFiles} files, 5MB each.`}
+        aria-label={`Drag files here or click to browse. Max ${maxFiles} files, 5MB each.`}
       >
-        <CloudUpload className="h-8 w-8 text-muted-foreground" aria-hidden="true" />
-        <p className="text-sm font-medium">Drag files here or click to browse</p>
-        <p className="text-xs text-muted-foreground">
+        <CloudUpload className="h-6 w-6 text-text-muted" aria-hidden="true" />
+        <p className="text-sm font-medium text-text">Drag files here or click to browse</p>
+        <p className="text-xs text-text-muted">
           Up to {maxFiles} files, 5MB each · {ALLOWED_EXTENSIONS.join(", ")}
         </p>
         <input
           ref={inputRef}
           type="file"
           multiple
+          tabIndex={-1}
           className="sr-only"
           accept={ALLOWED_EXTENSIONS.join(",")}
           onChange={(e) => {
@@ -97,11 +98,11 @@ export function FileDropzone({ files, onChange, maxFiles = 5 }: FileDropzoneProp
       {files.length > 0 && (
         <ul className="space-y-1">
           {files.map((file, index) => (
-            <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex items-center justify-between rounded-lg bg-muted px-3 py-2 text-sm">
+            <li key={`${file.name}-${file.size}-${file.lastModified}`} className="flex min-h-8 items-center justify-between rounded-sm bg-surface-raised px-3 py-1 text-sm text-neutral-fg">
               <span className="flex min-w-0 items-center gap-2">
-                <FileText className="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <FileText className="h-4 w-4 shrink-0 text-text-muted" aria-hidden="true" />
                 <span className="truncate">{file.name}</span>
-                <span className="shrink-0 text-xs text-muted-foreground">{(file.size / 1024).toFixed(0)} KB</span>
+                <span className="shrink-0 text-xs tabular-nums text-text-muted">{(file.size / 1024).toFixed(0)} KB</span>
               </span>
               <Button
                 type="button"

@@ -3,8 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { Plus, Search } from "lucide-react";
-import { PriorityBadge, StatusBadge } from "@/components/tickets/Badges";
+import { Inbox, Plus, Search, X } from "lucide-react";
+import { PriorityBadge, StatusBadge, statusLabel } from "@/components/tickets/Badges";
+import { InlineError, ListSkeleton } from "@/components/tickets/States";
+import { selectClass } from "@/components/tickets/fields";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@/hooks/useQuery";
 import { ticketsApi } from "@/lib/tickets";
@@ -49,7 +51,7 @@ export default function TicketsPage() {
     return () => window.removeEventListener("tdp-toast", listener);
   }, []);
 
-  const { data, error, isLoading } = useQuery(
+  const { data, error, isLoading, refetch } = useQuery(
     () =>
       ticketsApi.list({
         search: debouncedSearch,
@@ -67,36 +69,48 @@ export default function TicketsPage() {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">My Tickets</h1>
-          <p className="text-sm text-muted-foreground">Every request you&apos;ve submitted, newest first.</p>
+          <h1 className="text-2xl font-bold text-text">My Tickets</h1>
+          <p className="text-sm text-text-muted">
+            {isAgentLike ? "Tickets assigned to you." : "Every request you've submitted."}
+          </p>
         </div>
-        <Button onClick={() => router.push("/tickets/new")}>
+        <Button variant="action" onClick={() => router.push("/tickets/new")}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           New Ticket
         </Button>
       </div>
 
-      <Card className="p-4">
-        <div className="grid gap-3 md:grid-cols-4">
+      <Card className="p-5">
+        <div className="grid gap-4 md:grid-cols-4">
           <div className="space-y-1.5">
             <Label htmlFor="search">Search</Label>
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" aria-hidden="true" />
-              <Input id="search" placeholder="Title or TKT number" className="pl-9" value={search} onChange={(e) => { setSearch(e.target.value); setCursors([]); }} />
+              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-text-muted" aria-hidden="true" />
+              <Input id="search" placeholder="Title or TKT number" className="pl-9 pr-9" value={search} onChange={(e) => { setSearch(e.target.value); setCursors([]); }} />
+              {search && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => { setSearch(""); setCursors([]); }}
+                  className="absolute right-2 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-sm text-text-secondary hover:text-text focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                >
+                  <X className="h-4 w-4" aria-hidden="true" />
+                </button>
+              )}
             </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="status">Status</Label>
             <select id="status" value={status} onChange={(e) => { setStatus(e.target.value as TicketStatus | ""); setCursors([]); }}
-              className="flex h-10 w-full rounded-lg border border-border bg-card px-3 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-ring">
+              className={selectClass}>
               <option value="">All statuses</option>
-              {STATUSES.map((s) => <option key={s} value={s}>{s}</option>)}
+              {STATUSES.map((s) => <option key={s} value={s}>{statusLabel(s)}</option>)}
             </select>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="priority">Priority</Label>
             <select id="priority" value={priority} onChange={(e) => { setPriority(e.target.value as TicketPriority | ""); setCursors([]); }}
-              className="flex h-10 w-full rounded-lg border border-border bg-card px-3 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-ring">
+              className={selectClass}>
               <option value="">All priorities</option>
               {PRIORITIES.map((p) => <option key={p} value={p}>{p}</option>)}
             </select>
@@ -104,38 +118,45 @@ export default function TicketsPage() {
           <div className="space-y-1.5">
             <Label htmlFor="sort">Sort by</Label>
             <select id="sort" value={sort} onChange={(e) => { setSort(e.target.value); setCursors([]); }}
-              className="flex h-10 w-full rounded-lg border border-border bg-card px-3 text-sm shadow-sm focus-visible:outline-2 focus-visible:outline-ring">
+              className={selectClass}>
               {SORTS.map((s) => <option key={s.value} value={s.value}>{s.label}</option>)}
             </select>
           </div>
         </div>
       </Card>
 
-      {error && <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">{error}</p>}
-
-      {isLoading ? (
-        <p className="py-12 text-center text-sm text-muted-foreground">Loading tickets…</p>
+      {error ? (
+        <InlineError message={error} onRetry={refetch} />
+      ) : isLoading ? (
+        <ListSkeleton label="Loading tickets…" />
       ) : !data || data.items.length === 0 ? (
-        <Card className="py-12 text-center">
-          <p className="font-medium">No tickets match.</p>
-          <p className="mt-1 text-sm text-muted-foreground">Adjust the filters, or submit a new request.</p>
-          <Button className="mt-4" variant="outline" onClick={() => router.push("/tickets/new")}>Create the first ticket</Button>
+        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+          <Inbox className="h-6 w-6 text-border" aria-hidden="true" />
+          <p className="text-md font-semibold text-text">
+            {isAgentLike ? "No assigned tickets match." : "No tickets match."}
+          </p>
+          <p className="text-sm text-text-muted">
+            {isAgentLike ? "Adjust the filters, or pick up an open ticket from the queue." : "Adjust the filters, or submit a new request."}
+          </p>
+          <Button variant="secondary" onClick={() => router.push(isAgentLike ? "/tickets/queue" : "/tickets/new")}>
+            {isAgentLike ? "Open the agent queue" : "Create the first ticket"}
+          </Button>
         </Card>
       ) : (
-        <Card className="divide-y divide-border p-0">
+        <Card className="settle divide-y divide-divider p-0">
           <ul>
             {data.items.map((ticket) => (
               <li key={ticket.id}>
                 <Link
                   href={`/tickets/${ticket.id}`}
-                  className={cn("flex flex-wrap items-center gap-3 px-4 py-3 transition-colors hover:bg-muted/60")}
+                  className={cn("flex min-h-11 flex-wrap items-center gap-3 px-4 py-2 transition-colors duration-(--motion-hover) hover:bg-surface-raised focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus")}
                 >
-                  <span className="w-24 shrink-0 font-mono text-xs text-muted-foreground">{ticket.ticketNumber}</span>
-                  <span className="min-w-0 flex-1 truncate text-sm font-medium">{ticket.title}</span>
-                  <StatusBadge status={ticket.status} />
-                  <PriorityBadge priority={ticket.priority} />
-                  <span className="hidden w-32 truncate text-right text-xs text-muted-foreground sm:block">
-                    {new Date(ticket.createdAt).toLocaleDateString()}
+                  <span className="w-24 shrink-0 font-mono text-xs leading-5 tabular-nums text-text-muted">{ticket.ticketNumber}</span>
+                  <span className="min-w-0 flex-1 truncate text-sm font-medium text-text">{ticket.title}</span>
+                  <span className="sr-only">Status: </span><StatusBadge status={ticket.status} />
+                  <span className="sr-only">Priority: </span><PriorityBadge priority={ticket.priority} />
+                  <span className="hidden w-32 truncate text-right text-xs tabular-nums text-text-muted sm:block">
+                    <span className="sr-only">Created </span>{new Date(ticket.createdAt).toLocaleDateString()}
                   </span>
                 </Link>
               </li>
@@ -146,10 +167,10 @@ export default function TicketsPage() {
 
       {data && (data.hasMore || cursors.length > 0) && (
         <div className="flex justify-between">
-          <Button variant="outline" size="sm" disabled={cursors.length === 0} onClick={() => setCursors((c) => c.slice(0, -1))}>
+          <Button variant="ghost" size="sm" className="text-primary-strong hover:text-primary-strong disabled:text-text-muted" disabled={cursors.length === 0} onClick={() => setCursors((c) => c.slice(0, -1))}>
             Previous
           </Button>
-          <Button variant="outline" size="sm" disabled={!data.hasMore || !data.nextCursor} onClick={() => setCursors((c) => [...c, data.nextCursor!])}>
+          <Button variant="ghost" size="sm" className="text-primary-strong hover:text-primary-strong disabled:text-text-muted" disabled={!data.hasMore || !data.nextCursor} onClick={() => setCursors((c) => [...c, data.nextCursor!])}>
             Next
           </Button>
         </div>
