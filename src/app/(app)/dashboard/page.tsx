@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Plus, Ticket } from "lucide-react";
+import { AlertCircle, ArrowRight, Plus, Ticket } from "lucide-react";
 import {
   AgentLeaderboard,
   CategoryPieChart,
@@ -16,12 +16,40 @@ import { dashboardApi } from "@/lib/admin";
 import { ticketsApi } from "@/lib/tickets";
 import { Button, Card, CardDescription, CardTitle } from "@/lib/ui-helpers";
 
-function StatCard({ label, value, accent }: { label: string; value: string | number; accent?: boolean }) {
+function StatCard({ label, value, highlight }: { label: string; value: string | number; highlight?: boolean }) {
   return (
-    <Card className={accent ? "border-accent/40" : undefined}>
-      <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground">{label}</p>
-      <p className={`mt-2 text-3xl font-bold ${accent ? "text-accent" : "text-foreground"}`}>{value}</p>
+    <Card className={highlight ? "min-w-0 border-l-2 border-l-primary-strong" : "min-w-0"}>
+      <p className="text-2xs font-semibold text-text-muted">{label}</p>
+      <p className="mt-2 text-xl font-semibold tabular-nums text-text">{value}</p>
     </Card>
+  );
+}
+
+/** Static skeleton (§4.1: no shimmer) with an aria-busy status. */
+function ChartSkeleton({ className = "h-56" }: { className?: string }) {
+  return (
+    <div role="status" aria-busy="true" className={className}>
+      <span className="sr-only">Loading chart</span>
+      <div className="h-full w-full rounded-sm bg-surface-raised" aria-hidden="true" />
+    </div>
+  );
+}
+
+function QueryError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <div role="alert" className="rounded-md border border-destructive bg-destructive-soft px-3 py-2 text-xs text-destructive">
+      <p className="flex items-start gap-2">
+        <AlertCircle className="mt-px h-4 w-4 shrink-0" aria-hidden="true" />
+        <span>{message}</span>
+      </p>
+      <button
+        type="button"
+        onClick={onRetry}
+        className="mt-1 min-h-6 rounded-sm font-medium underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+      >
+        Retry
+      </button>
+    </div>
   );
 }
 
@@ -42,49 +70,68 @@ export default function DashboardPage() {
   }, []);
 
   // Customers lack dashboard.view — never fire admin endpoints on their behalf (H1).
-  const { data: kpis } = useQuery(() => (isAgentLike ? dashboardApi.kpis() : Promise.resolve(null)), [isAgentLike, version]);
-  const { data: trends } = useQuery(() => (isAgentLike ? dashboardApi.trends(30) : Promise.resolve(null)), [isAgentLike, version]);
-  const { data: categoryPoints } = useQuery(() => (isAgentLike ? dashboardApi.categories() : Promise.resolve(null)), [isAgentLike, version]);
-  const { data: agentPerf } = useQuery(() => (isAgentLike ? dashboardApi.agents() : Promise.resolve([])), [isAgentLike, version]);
+  const { data: kpis, error: kpisError, refetch: refetchKpis } = useQuery(
+    () => (isAgentLike ? dashboardApi.kpis() : Promise.resolve(null)),
+    [isAgentLike, version],
+  );
+  const { data: trends, error: trendsError, refetch: refetchTrends } = useQuery(
+    () => (isAgentLike ? dashboardApi.trends(30) : Promise.resolve(null)),
+    [isAgentLike, version],
+  );
+  const { data: categoryPoints, error: categoryError, refetch: refetchCategories } = useQuery(
+    () => (isAgentLike ? dashboardApi.categories() : Promise.resolve(null)),
+    [isAgentLike, version],
+  );
+  const { data: agentPerf, error: agentError, refetch: refetchAgents } = useQuery(
+    () => (isAgentLike ? dashboardApi.agents() : Promise.resolve(null)),
+    [isAgentLike, version],
+  );
   // "My" numbers are always scoped to the signed-in user (assigned tickets; own tickets for customers).
-  const { data: myTickets } = useQuery(
+  const { data: myTickets, error: myTicketsError, refetch: refetchMyTickets } = useQuery(
     () => ticketsApi.list({ limit: 100, assignedTo: isAgentLike ? user?.id : undefined }),
     [isAgentLike, user?.id, version],
   );
 
-  const myOpen = (myTickets?.items ?? []).filter(
-    (t) => !["Resolved", "Closed"].includes(t.status),
-  ).length;
+  const items = myTickets?.items ?? [];
+  const myOpen = items.filter((t) => !["Resolved", "Closed"].includes(t.status)).length;
+  const resolvedByMe = items.filter((t) => t.status === "Resolved" || t.status === "Closed").length;
+  const awaitingReplies = items.filter((t) => t.status === "AwaitingCustomer").length;
+  const statsError = myTicketsError ?? kpisError;
 
+  const retryStats = () => {
+    refetchMyTickets();
+    if (isAgentLike) refetchKpis();
+  };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold">Welcome back, {user?.firstName ?? "there"}</h1>
-          <p className="text-sm text-muted-foreground">
-            {isAgentLike ? "The desk at a glance — numbers refresh 30s after changes." : "Your requests at a glance."}
+          <h1 className="text-2xl font-bold text-text">Welcome back, {user?.firstName ?? "there"}</h1>
+          <p className="text-sm text-text-muted">
+            {isAgentLike ? "The desk at a glance — updates live as tickets change." : "Your requests at a glance."}
           </p>
         </div>
-        <Button onClick={() => router.push("/tickets/new")}>
+        <Button variant="action" onClick={() => router.push("/tickets/new")}>
           <Plus className="h-4 w-4" aria-hidden="true" />
           New Ticket
         </Button>
       </div>
 
+      {statsError && <QueryError message={statsError} onRetry={retryStats} />}
+
       {/* personal strip — every role sees their own open count */}
       <div className="grid gap-4 sm:grid-cols-3">
-        <StatCard label="My open tickets" value={myOpen} accent />
-        {isAgentLike && kpis && (
+        <StatCard label="My open tickets" value={myTickets ? myOpen : "—"} highlight />
+        {isAgentLike ? (
           <>
-            <StatCard label="Open across the desk" value={kpis.openByPriority.total} />
-            <StatCard label="SLA compliance (7d)" value={`${kpis.slaComplianceRate7Days}%`} />
+            <StatCard label="Open across the desk" value={kpis ? kpis.openByPriority.total : "—"} />
+            <StatCard label="SLA compliance (7d)" value={kpis ? `${kpis.slaComplianceRate7Days}%` : "—"} />
           </>
-        )}
-        {!isAgentLike && (
+        ) : (
           <>
-            <StatCard label="Resolved by me" value={(myTickets?.items ?? []).filter((t) => t.status === "Resolved" || t.status === "Closed").length} />
-            <StatCard label="Awaiting replies" value={(myTickets?.items ?? []).filter((t) => t.status === "AwaitingCustomer").length} />
+            <StatCard label="Resolved by me" value={myTickets ? resolvedByMe : "—"} />
+            <StatCard label="Awaiting replies" value={myTickets ? awaitingReplies : "—"} />
           </>
         )}
       </div>
@@ -92,41 +139,61 @@ export default function DashboardPage() {
       {isAgentLike ? (
         <>
           <div className="grid gap-4 lg:grid-cols-2">
-            <Card>
-              <CardTitle className="text-base">Open tickets by priority</CardTitle>
-              <CardDescription>Current backlog, live</CardDescription>
-              {kpis ? <PriorityBarChart data={kpis.openByPriority} /> : <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>}
+            <Card className="min-w-0">
+              <CardTitle>Open tickets by priority</CardTitle>
+              <CardDescription>Current backlog — ticket count, live</CardDescription>
+              {kpisError ? (
+                <QueryError message={kpisError} onRetry={refetchKpis} />
+              ) : kpis ? (
+                <PriorityBarChart data={kpis.openByPriority} />
+              ) : (
+                <ChartSkeleton />
+              )}
             </Card>
-            <Card>
-              <CardTitle className="text-base">Created vs resolved</CardTitle>
-              <CardDescription>Last 30 days</CardDescription>
-              {trends ? <TrendLineChart data={trends} /> : <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>}
+            <Card className="min-w-0">
+              <CardTitle>Created vs resolved</CardTitle>
+              <CardDescription>Ticket counts per day, last 30 days</CardDescription>
+              {trendsError ? (
+                <QueryError message={trendsError} onRetry={refetchTrends} />
+              ) : trends ? (
+                <TrendLineChart data={trends} />
+              ) : (
+                <ChartSkeleton />
+              )}
             </Card>
-            <Card>
-              <CardTitle className="text-base">Where tickets come from</CardTitle>
-              <CardDescription>Distribution by category</CardDescription>
-              {categoryPoints ? <CategoryPieChart data={categoryPoints} /> : <p className="py-12 text-center text-sm text-muted-foreground">Loading…</p>}
+            <Card className="min-w-0">
+              <CardTitle>Where tickets come from</CardTitle>
+              <CardDescription>Distribution of ticket counts by category</CardDescription>
+              {categoryError ? (
+                <QueryError message={categoryError} onRetry={refetchCategories} />
+              ) : categoryPoints ? (
+                <CategoryPieChart data={categoryPoints} />
+              ) : (
+                <ChartSkeleton className="h-64" />
+              )}
             </Card>
-            {isAgentLike && (
-              <Card>
-                <CardTitle className="text-base">Agent leaderboard</CardTitle>
-                <CardDescription>Resolved count, last 30 days</CardDescription>
-                <AgentLeaderboard data={agentPerf ?? []} />
-              </Card>
-            )}
+            <Card className="min-w-0">
+              <CardTitle>Agent leaderboard</CardTitle>
+              <CardDescription>Resolved ticket count, last 30 days</CardDescription>
+              {agentError ? (
+                <QueryError message={agentError} onRetry={refetchAgents} />
+              ) : agentPerf ? (
+                <AgentLeaderboard data={agentPerf} />
+              ) : (
+                <ChartSkeleton />
+              )}
+            </Card>
           </div>
-          <Link href="/tickets/queue" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline">
+          <Link href="/tickets/queue" className="inline-flex min-h-6 items-center gap-1 rounded-sm text-sm font-medium text-primary-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Open the agent queue <ArrowRight className="h-4 w-4" aria-hidden="true" />
           </Link>
         </>
       ) : (
-        <Card className="flex flex-col items-center gap-3 py-12 text-center">
-          <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <Ticket className="h-6 w-6" aria-hidden="true" />
-          </span>
+        <Card className="flex flex-col items-center gap-3 p-8 text-center">
+          <Ticket className="h-6 w-6 text-border" aria-hidden="true" />
           <CardTitle>Need a hand?</CardTitle>
           <CardDescription>Submit a request and an agent will pick it up — you&apos;ll get email updates at every step.</CardDescription>
-          <Button onClick={() => router.push("/tickets/new")}>Submit a request</Button>
+          <Button variant="secondary" onClick={() => router.push("/tickets/new")}>Submit a request</Button>
         </Card>
       )}
     </div>

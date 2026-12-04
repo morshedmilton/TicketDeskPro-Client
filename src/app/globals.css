@@ -145,11 +145,32 @@
   color-scheme: light;
 }
 
+/* 2.4.11: the 56px sticky navbar must not cover focus-scrolled / anchor targets. */
+html {
+  scroll-padding-top: 4rem;
+}
+
 body {
   background: var(--color-bg);
   color: var(--color-text);
   font-family: var(--font-sans);
   -webkit-font-smoothing: antialiased;
+}
+
+/* §4.3: the one content entrance — 4px fade+rise, once per resolved surface. */
+@keyframes settle {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.settle {
+  animation: settle var(--motion-settle) var(--ease-enter) both;
 }
 
 /* §2 tabular figures: numbers must align in columns, timers and IDs. */
