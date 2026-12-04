@@ -14,8 +14,13 @@ export default function Home() {
   }, [isAuthenticated, isLoading, router]);
 
   return (
-    <main className="flex min-h-screen items-center justify-center">
-      <p className="text-muted-foreground">Loading TicketDesk Pro…</p>
+    <main
+      className="flex min-h-screen items-center justify-center bg-bg"
+      role="status"
+      aria-live="polite"
+      aria-busy="true"
+    >
+      <p className="text-sm text-text-muted">Loading TicketDesk Pro…</p>
     </main>
   );
 }
