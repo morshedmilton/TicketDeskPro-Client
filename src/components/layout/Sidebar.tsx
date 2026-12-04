@@ -45,8 +45,9 @@ const NAV_SECTIONS: { title: string; items: NavItem[] }[] = [
   },
 ];
 
-/** Role-based navigation (FRD): items appear only when the user's roles allow. */
-export function Sidebar() {
+/** Role-based navigation (FRD): items appear only when the user's roles allow.
+ *  Shared by the desktop rail and the mobile drawer (Navbar). */
+export function SidebarNav({ onNavigate }: { onNavigate?: () => void }) {
   const pathname = usePathname();
   const { user } = useAuth();
   const roles = user?.roles ?? [];
@@ -59,38 +60,45 @@ export function Sidebar() {
   })).filter((section) => section.items.length > 0);
 
   return (
-    <aside className="hidden w-60 shrink-0 border-r border-border bg-card md:block">
-      <nav className="flex flex-col gap-6 p-4" aria-label="Main navigation">
-        {visible.map((section) => (
-          <div key={section.title}>
-            <p className="mb-2 px-2 text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-              {section.title}
-            </p>
-            <ul className="space-y-1">
-              {section.items.map((item) => {
-                const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
-                return (
-                  <li key={item.href}>
-                    <Link
-                      href={item.href}
-                      className={cn(
-                        "flex items-center gap-3 rounded-lg px-2 py-2 text-sm font-medium transition-colors",
-                        active
-                          ? "bg-primary/10 text-primary"
-                          : "text-muted-foreground hover:bg-muted hover:text-foreground",
-                      )}
-                      aria-current={active ? "page" : undefined}
-                    >
-                      <item.icon className="h-4 w-4" aria-hidden={true} />
-                      {item.label}
-                    </Link>
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        ))}
-      </nav>
+    <nav className="flex flex-col gap-6 p-4" aria-label="Main navigation">
+      {visible.map((section) => (
+        <div key={section.title}>
+          <p className="mb-2 px-2 text-2xs font-semibold text-text-muted">
+            {section.title}
+          </p>
+          <ul className="space-y-1">
+            {section.items.map((item) => {
+              const active = pathname === item.href || pathname.startsWith(`${item.href}/`);
+              return (
+                <li key={item.href}>
+                  <Link
+                    href={item.href}
+                    onClick={onNavigate}
+                    className={cn(
+                      "flex h-10 items-center gap-2 rounded-md border-l-2 pl-2.5 pr-3 text-sm font-medium transition-colors duration-(--motion-hover) focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
+                      active
+                        ? "border-primary bg-primary-soft text-primary-strong"
+                        : "border-transparent text-text-secondary hover:bg-surface-raised hover:text-text",
+                    )}
+                    aria-current={active ? "page" : undefined}
+                  >
+                    <item.icon className="h-4 w-4" aria-hidden={true} />
+                    {item.label}
+                  </Link>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
+export function Sidebar() {
+  return (
+    <aside className="hidden w-60 shrink-0 border-r border-border bg-surface md:block">
+      <SidebarNav />
     </aside>
   );
 }
