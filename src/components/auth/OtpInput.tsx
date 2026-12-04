@@ -70,7 +70,8 @@ export function OtpInput({
 
   return (
     <div className="space-y-3">
-      <div className="flex justify-center gap-2">
+      {/* 6 × 44px + 5 × 4px fits the 375px card; breathing room from sm up. */}
+      <div className="flex justify-center gap-1 sm:gap-2">
         {Array.from({ length }).map((_, i) => (
           <input
             key={i}
@@ -84,18 +85,20 @@ export function OtpInput({
             value={digits[i]}
             onChange={(e) => setAt(i, e.target.value)}
             onKeyDown={(e) => onKeyDown(i, e)}
-            className="h-12 w-10 rounded-lg border border-input bg-background text-center text-lg font-semibold outline-none focus:border-primary disabled:opacity-50"
+            className="h-13 w-11 rounded-md border border-border bg-surface text-center text-lg font-semibold tabular-nums text-text transition-colors duration-(--motion-hover) focus-visible:border-primary-strong focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:border-border disabled:bg-surface-raised disabled:text-text-secondary"
             aria-label={`Digit ${i + 1}`}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? "otp-error" : undefined}
           />
         ))}
       </div>
       {error && (
-        <p role="alert" className="text-center text-sm text-destructive">
+        <p id="otp-error" role="alert" className="text-center text-xs text-destructive">
           {error}
         </p>
       )}
-      <div className="flex items-center justify-between text-xs text-muted-foreground">
-        <span>{expiry > 0 ? `Code expires in ${mm}:${ss}` : "Code expired — request a new one"}</span>
+      <div className="flex items-center justify-between text-xs text-text-muted">
+        <span className="tabular-nums">{expiry > 0 ? `Code expires in ${mm}:${ss}` : "Code expired — request a new one"}</span>
         <button
           type="button"
           onClick={() => {
@@ -103,7 +106,7 @@ export function OtpInput({
             setResendIn(resendCooldownSeconds);
           }}
           disabled={disabled || resendIn > 0}
-          className="font-medium text-primary hover:underline disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex min-h-6 items-center rounded-sm font-medium tabular-nums text-primary-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus disabled:cursor-not-allowed disabled:text-text-muted"
         >
           {resendIn > 0 ? `Resend in ${resendIn}s` : "Resend code"}
         </button>

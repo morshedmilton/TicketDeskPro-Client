@@ -7,6 +7,7 @@ import { toApiError } from "@/lib/api";
 import { forgotPassword, resetPasswordOtp, verifyResetOtp } from "@/lib/otp";
 import { OtpInput } from "@/components/auth/OtpInput";
 import { Button, Card, CardDescription, CardTitle, Input, Label } from "@/lib/ui-helpers";
+import { FormError } from "@/app/(auth)/form-error";
 
 type Phase = "email" | "otp" | "reset" | "done";
 
@@ -19,6 +20,8 @@ export default function ForgotPasswordPage() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [checking, setChecking] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Field-level mismatch drives aria-invalid/aria-describedby on Confirm password.
+  const mismatch = error === "Passwords do not match.";
 
   async function onEmailSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -64,7 +67,7 @@ export default function ForgotPasswordPage() {
 
   if (phase === "otp") {
     return (
-      <Card className="shadow-lg">
+      <Card>
         <CardTitle>Enter your code</CardTitle>
         <CardDescription>
           If <span className="font-medium">{email}</span> is registered, we sent it a 6-digit code.
@@ -73,8 +76,10 @@ export default function ForgotPasswordPage() {
           <OtpInput onComplete={setCode} onResend={onResend} error={error} disabled={isSubmitting} />
           <Button
             type="button"
+            variant="action"
             className="w-full"
             disabled={code.length !== 6 || checking}
+            aria-busy={checking}
             onClick={async () => {
               // Validate the code BEFORE advancing — wrong code shows the error right here.
               setError(null);
@@ -92,16 +97,17 @@ export default function ForgotPasswordPage() {
             {checking && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Continue
           </Button>
-          <button
+          <Button
             type="button"
-            className="w-full text-sm text-muted-foreground hover:text-foreground"
+            variant="ghost"
+            className="w-full"
             onClick={() => {
               setPhase("email");
               setError(null);
             }}
           >
             Use a different email
-          </button>
+          </Button>
         </div>
       </Card>
     );
@@ -109,24 +115,20 @@ export default function ForgotPasswordPage() {
 
   if (phase === "reset") {
     return (
-      <Card className="shadow-lg">
+      <Card>
         <CardTitle>Set a new password</CardTitle>
         <CardDescription>Choose a strong password for your account.</CardDescription>
-        <form onSubmit={onReset} className="mt-6 space-y-4">
-          <div className="space-y-2">
+        <form onSubmit={onReset} className="mt-6 space-y-4" aria-busy={isSubmitting}>
+          <div className="space-y-1.5">
             <Label htmlFor="password">New password</Label>
             <Input id="password" type="password" autoComplete="new-password" required placeholder="Min 8 chars, 1 uppercase, 1 number, 1 symbol" value={password} onChange={(e) => setPassword(e.target.value)} />
           </div>
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <Label htmlFor="confirm">Confirm password</Label>
-            <Input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} />
+            <Input id="confirm" type="password" autoComplete="new-password" required value={confirm} onChange={(e) => setConfirm(e.target.value)} aria-invalid={mismatch || undefined} aria-describedby={mismatch ? "reset-password-error" : undefined} />
           </div>
-          {error && (
-            <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-              {error}
-            </p>
-          )}
-          <Button type="submit" className="w-full" disabled={isSubmitting}>
+          {error && <FormError id={mismatch ? "reset-password-error" : undefined}>{error}</FormError>}
+          <Button type="submit" variant="action" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
             {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
             Update password
           </Button>
@@ -137,12 +139,12 @@ export default function ForgotPasswordPage() {
 
   if (phase === "done") {
     return (
-      <Card className="shadow-lg">
+      <Card>
         <CardTitle>Password updated</CardTitle>
         <div className="mt-6 flex flex-col items-center gap-3 py-4 text-center">
-          <CheckCircle2 className="h-10 w-10 text-primary" aria-hidden="true" />
-          <p className="text-sm text-foreground">Your password has been changed. Please sign in.</p>
-          <Link href="/login" className="text-sm font-medium text-primary hover:underline">
+          <CheckCircle2 className="h-6 w-6 text-primary" aria-hidden="true" />
+          <p className="text-sm text-text">Your password has been changed. Please sign in.</p>
+          <Link href="/login" className="inline-flex min-h-6 items-center rounded-sm text-sm font-medium text-primary-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
             Back to sign in
           </Link>
         </div>
@@ -151,12 +153,12 @@ export default function ForgotPasswordPage() {
   }
 
   return (
-    <Card className="shadow-lg">
+    <Card>
       <CardTitle>Reset your password</CardTitle>
       <CardDescription>We&apos;ll email you a 6-digit code to confirm it&apos;s you.</CardDescription>
 
-      <form onSubmit={onEmailSubmit} className="mt-6 space-y-4">
-        <div className="space-y-2">
+      <form onSubmit={onEmailSubmit} className="mt-6 space-y-4" aria-busy={isSubmitting}>
+        <div className="space-y-1.5">
           <Label htmlFor="email">Email address</Label>
           <Input
             id="email"
@@ -169,21 +171,17 @@ export default function ForgotPasswordPage() {
           />
         </div>
 
-        {error && (
-          <p role="alert" className="rounded-lg bg-destructive/10 px-3 py-2 text-sm text-destructive">
-            {error}
-          </p>
-        )}
+        {error && <FormError>{error}</FormError>}
 
-        <Button type="submit" className="w-full" disabled={isSubmitting}>
+        <Button type="submit" variant="action" className="w-full" disabled={isSubmitting} aria-busy={isSubmitting}>
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />}
           Send code
         </Button>
       </form>
 
-      <p className="mt-6 text-center text-sm text-muted-foreground">
+      <p className="mt-6 text-center text-sm text-text-muted">
         Remembered it?{" "}
-        <Link href="/login" className="font-medium text-primary hover:underline">
+        <Link href="/login" className="rounded-sm font-medium text-primary-strong hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus">
           Sign in
         </Link>
       </p>
