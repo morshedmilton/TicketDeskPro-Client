@@ -39,7 +39,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
       <Navbar />
       <div className="flex flex-1">
         <Sidebar />
-        <main id="main-content" tabIndex={-1} className="flex-1 p-4 md:p-6 lg:p-8">{children}</main>
+        <main id="main-content" tabIndex={-1} className="min-w-0 flex-1 p-4 md:p-6 lg:p-8">{children}</main>
       </div>
       <Toaster />
     </div>
